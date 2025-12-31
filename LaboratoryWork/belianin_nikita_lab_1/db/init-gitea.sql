@@ -1,0 +1,4 @@
+-- init-gitea.sql
+CREATE DATABASE gitea;
+CREATE USER admin WITH PASSWORD 'admin';
+GRANT ALL PRIVILEGES ON DATABASE gitea TO admin;
