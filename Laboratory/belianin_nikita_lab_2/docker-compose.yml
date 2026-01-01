@@ -1,0 +1,24 @@
+services:
+  generator:
+    build: ./generator
+    volumes:
+      - ./data:/var/data
+  service1:
+    build:
+      context: ./service1
+      dockerfile: Dockerfile
+    depends_on:
+      - generator
+    volumes:
+      - ./data:/var/data
+      - ./result:/var/result
+
+  service2:
+    build: 
+      context: ./service2
+      dockerfile: Dockerfile
+    depends_on:
+      - service1
+    volumes:
+      - ./result:/var/data
+      - ./result:/var/result

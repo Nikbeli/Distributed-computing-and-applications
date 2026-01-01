@@ -1,0 +1,91 @@
+services:
+    # MySQL для MediaWiki 
+    mysql:
+        image: mysql:8.0
+        restart: always
+        environment:
+            MYSQL_ROOT_PASSWORD: rootpass
+            MYSQL_DATABASE: mediawiki
+            MYSQL_USER: wikiuser
+            MYSQL_PASSWORD: wikipass
+        ports:
+            - "3307:3306"
+        volumes:
+            - mysql_data:/var/lib/mysql
+
+    # PostgreSQL для Redmine и Gitea
+    postgres:
+        image: postgres:16
+        restart: always
+        environment:
+            POSTGRES_USER: admin
+            POSTGRES_PASSWORD: admin
+            POSTGRES_DB: redmine
+        ports:
+            - "5434:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./db/init-gitea.sql:/docker-entrypoint-initdb.d/init-gitea.sql
+
+    # MediaWiki (Возьму образ последней версии в DockerHub)
+    mediawiki:
+        image: mediawiki:latest
+        restart: always
+        depends_on:
+            - mysql
+        ports:
+            - "8081:80"
+        environment:
+            MEDIAWIKI_DB_TYPE: mysql
+            MEDIAWIKI_DB_HOST: mysql
+            MEDIAWIKI_DB_USER: wikiuser
+            MEDIAWIKI_DB_PASSWORD: wikipass
+            MEDIAWIKI_DB_NAME: mediawiki
+        volumes:
+            - mediawiki_images:/var/www/html/images
+
+    # Redmine
+    redmine:
+        image: redmine
+        restart: always
+        depends_on:
+            - postgres
+        ports:
+            - "8082:3000"
+        environment:
+            REDMINE_DB_HOST: postgres
+            REDMINE_DB_PORT: 5434
+            REDMINE_DB_USERNAME: admin
+            REDMINE_DB_PASSWORD: admin
+            REDMINE_DB_DATABASE: redmine
+        volumes:
+            - redmine_data:/usr/src/redmine/files
+
+    # Gitea (возьму образ конкретной версии)
+    gitea:
+        image: gitea/gitea:1.22.2
+        restart: always
+        depends_on:
+            - postgres
+        ports:
+            - "8083:3000"
+            - "2223:22"
+        environment:
+            USER_UID: 1000
+            USER_GID: 1000
+            GITEA__database__DB_TYPE: postgres
+            GITEA__database__HOST: postgres:5432
+            GITEA__database__NAME: gitea
+            GITEA__database__USER: admin
+            GITEA__database__PASSWORD: admin
+        volumes:
+            - gitea_data:/data
+
+
+volumes:
+    mysql_data:
+    postgres_data:
+    mediawiki_images:
+    redmine_data:
+    gitea_data:
+
